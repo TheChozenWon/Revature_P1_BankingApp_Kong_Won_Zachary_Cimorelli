@@ -79,6 +79,9 @@ public class Transactions {
     }
 
     //setters
+    public void setTransactionId(int id){
+        this.transactionId = id;
+    }
     public void setFromAccountId(Integer fromAccountId) {
         this.fromAccountId = fromAccountId;
     }
@@ -96,6 +99,9 @@ public class Transactions {
     }
     public void setDescription(String description) {
         this.description = description;
+    }
+    public void setCreatedAt(LocalDateTime date){
+        this.createdAt = date;
     }
 
     //set toString, to see/test/debug
