@@ -1,4 +1,4 @@
-package com.team.database.dao;
+package com.team.dao;
 
 import java.util.List;
 

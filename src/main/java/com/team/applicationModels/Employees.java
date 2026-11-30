@@ -65,6 +65,9 @@ public class Employees {
     }
 
     //setters
+    public void setEmployeeId(int id){
+        this.employeeId=id;
+    }
     public void setFirstName(String firstName) {
         this.firstName = firstName;
     }
@@ -79,6 +82,9 @@ public class Employees {
     }
     public void setJobTitle(String jobTitle) {
         this.jobTitle = jobTitle;
+    }
+    public void setCreatedAt(LocalDateTime date){
+        this.createdAt = date;
     }
 
     //set toString, to see/test/debug

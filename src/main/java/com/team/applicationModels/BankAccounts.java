@@ -69,6 +69,15 @@ public class BankAccounts {
     }
 
     //setters
+    public void setAccountId(int id){
+        this.accountId = id;
+    }
+    public void setCustomerId(int id){
+        this.customerId = id;
+    }
+    public void setAccountNumber(String num){
+        this.accountNumber = num;
+    }
     public void setAccountType(AccountType accountType) {
         this.accountType = accountType;
     }
@@ -77,6 +86,9 @@ public class BankAccounts {
     }
     public void setStatus(AccountStatus status) {
         this.status = status;
+    }
+    public void setCreatedAt(LocalDateTime date){
+        this.createdAt=date;
     }
 
     //set toString, to see/test/debug
