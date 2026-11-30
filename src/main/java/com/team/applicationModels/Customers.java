@@ -62,6 +62,9 @@ public class Customers {
     }
 
     //setters
+    public void setCustomerId(int id){
+        this.customerId = id;
+    }
     public void setFirstName(String firstName) {
         this.firstName = firstName;
     }
@@ -79,6 +82,9 @@ public class Customers {
     }
     public void setAddress(String address) {
         this.address = address;
+    }
+    public void setCreatedAt(LocalDateTime d){
+        this.createdAt = d;
     }
 
     //set toString, to see/test/debug
