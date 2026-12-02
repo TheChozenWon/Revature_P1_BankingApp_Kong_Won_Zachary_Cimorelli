@@ -21,15 +21,13 @@ public class BankAccountDAOImpl implements BankAccountDAO{
         PreparedStatement ps = null;
         try(Connection conn = PostgreSQLConnection.getConnection()){
             LocalDateTime now = LocalDateTime.now();
-            String query = "INSERT INTO bank.accounts VALUES (DEFAULT, ?, ?, ?, ?, ?, ?)";
+            String query = "INSERT INTO bank.accounts VALUES (DEFAULT, ?, ?, DEFAULT, ?, DEFAULT, ?)";
             ps=conn.prepareStatement(query);
 
             ps.setInt(1, account.getCustomerId());
             ps.setString(2, account.getAccountNumber());
-            ps.setBigDecimal(3, account.getBalance());
-            ps.setObject(4, account.getAccountType().name(), java.sql.Types.OTHER);
-            ps.setObject(5, account.getStatus().name(), java.sql.Types.OTHER);
-            ps.setObject(6, now);
+            ps.setObject(3, account.getAccountType().name(), java.sql.Types.OTHER);
+            ps.setObject(4, now);
 
             ps.executeUpdate();
         } catch(SQLException e){
@@ -73,6 +71,40 @@ public class BankAccountDAOImpl implements BankAccountDAO{
         }
         return account;
 
+    }
+
+    @Override 
+    public BankAccounts findByBankAccountNumber(String accountNumber){
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        BankAccounts account = null;
+        try(Connection conn = PostgreSQLConnection.getConnection()){
+            String query = "SELECT * FROM bank.accounts WHERE account_number=?";
+            ps=conn.prepareStatement(query);
+
+            ps.setString(1, accountNumber);
+
+            rs=ps.executeQuery();
+
+            while(rs.next()){
+                AccountType type = AccountType.valueOf(rs.getString(5));
+                AccountStatus status = AccountStatus.valueOf(rs.getString(6));
+
+                account = new BankAccounts(
+                    rs.getInt(1),
+                    rs.getInt(2),
+                    rs.getString(3),
+                    type,
+                    rs.getBigDecimal(4),
+                    status,
+                    rs.getObject(7, LocalDateTime.class)
+                );
+            }
+
+        } catch(SQLException e){
+            e.printStackTrace();
+        }
+        return account;
     }
 
     @Override
