@@ -11,6 +11,8 @@ public interface AccountNotesDAO {
     List<AccountNotes> findNotesByAccountId(int accountId);
     List<AccountNotes> findNotesByAccountIdAndTag(int accountId, String tag);
     List<AccountNotes> findNotesByTag(String tag);
+    List<AccountNotes> findNotesByAnyTags(List<String> tags);
+    List<AccountNotes> findNotesByAllTags(List<String> tags);
     List<String> findDistinctTags();
 
     //updates an existing note
