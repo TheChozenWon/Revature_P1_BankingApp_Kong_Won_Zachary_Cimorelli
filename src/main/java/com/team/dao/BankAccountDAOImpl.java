@@ -21,15 +21,13 @@ public class BankAccountDAOImpl implements BankAccountDAO{
         PreparedStatement ps = null;
         try(Connection conn = PostgreSQLConnection.getConnection()){
             LocalDateTime now = LocalDateTime.now();
-            String query = "INSERT INTO bank.accounts VALUES (DEFAULT, ?, ?, ?, ?, ?, ?)";
+            String query = "INSERT INTO bank.accounts VALUES (DEFAULT, ?, ?, DEFAULT, ?, DEFAULT, ?)";
             ps=conn.prepareStatement(query);
 
             ps.setInt(1, account.getCustomerId());
             ps.setString(2, account.getAccountNumber());
-            ps.setBigDecimal(3, account.getBalance());
-            ps.setObject(4, account.getAccountType().name(), java.sql.Types.OTHER);
-            ps.setObject(5, account.getStatus().name(), java.sql.Types.OTHER);
-            ps.setObject(6, now);
+            ps.setObject(3, account.getAccountType().name(), java.sql.Types.OTHER);
+            ps.setObject(4, now);
 
             ps.executeUpdate();
         } catch(SQLException e){
