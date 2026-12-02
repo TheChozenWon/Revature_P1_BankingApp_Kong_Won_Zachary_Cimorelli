@@ -75,6 +75,40 @@ public class BankAccountDAOImpl implements BankAccountDAO{
 
     }
 
+    @Override 
+    public BankAccounts findByBankAccountNumber(String accountNumber){
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        BankAccounts account = null;
+        try(Connection conn = PostgreSQLConnection.getConnection()){
+            String query = "SELECT * FROM bank.accounts WHERE account_number=?";
+            ps=conn.prepareStatement(query);
+
+            ps.setString(1, accountNumber);
+
+            rs=ps.executeQuery();
+
+            while(rs.next()){
+                AccountType type = AccountType.valueOf(rs.getString(5));
+                AccountStatus status = AccountStatus.valueOf(rs.getString(6));
+
+                account = new BankAccounts(
+                    rs.getInt(1),
+                    rs.getInt(2),
+                    rs.getString(3),
+                    type,
+                    rs.getBigDecimal(4),
+                    status,
+                    rs.getObject(7, LocalDateTime.class)
+                );
+            }
+
+        } catch(SQLException e){
+            e.printStackTrace();
+        }
+        return account;
+    }
+
     @Override
     public List<BankAccounts> findByCustomerId(int id) {
         PreparedStatement ps = null;
