@@ -11,6 +11,8 @@ import com.team.dao.TransactionDAO;
 import com.team.dao.TransactionDAOImpl;
 import com.team.dao.mongodbimpl.AccountNotesDAOImpl;
 import com.team.dao.mongodbimpl.ActivityLogDAOImpl;
+import com.team.database.ConnectionProvider;
+import com.team.database.PostgresConnectionProvider;
 
 public class DAOFactory {
     //create account notes DAO
@@ -41,5 +43,10 @@ public class DAOFactory {
     //create transaction DAO
     public static TransactionDAO getTransactionDAO() {
         return new TransactionDAOImpl();
+    }
+
+    //create connection provider
+    public static ConnectionProvider getConnectionProvider(){
+        return new PostgresConnectionProvider();
     }
 }
