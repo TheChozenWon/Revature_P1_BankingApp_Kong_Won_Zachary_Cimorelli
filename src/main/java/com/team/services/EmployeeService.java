@@ -1,0 +1,191 @@
+package com.team.services;
+import java.util.List;
+import com.team.applicationModels.Customers;
+import com.team.applicationModels.BankAccounts;
+import com.team.applicationModels.AccountNotes;
+import com.team.applicationModels.ActivityLogEntries;
+import com.team.dao.CustomerDAO;
+import com.team.exceptions.UnauthorizedException;
+import com.team.exceptions.ValidationException;
+
+public class EmployeeService {
+    private final CustomerDAO customerDAO;
+    private final AccountService accountService;
+    private final AccountNotesService accountNotesService;
+    private final ActivityLogService activityLogService;
+
+    public EmployeeService(
+            CustomerDAO customerDAO,
+            AccountService accountService,
+            AccountNotesService accountNotesService,
+            ActivityLogService activityLogService) {
+
+        if (customerDAO == null || accountService == null
+                || accountNotesService == null
+                || activityLogService == null) {
+            throw new IllegalArgumentException(
+                    "EmployeeService dependencies cannot be null.");
+        }
+        this.customerDAO = customerDAO;
+        this.accountService = accountService;
+        this.accountNotesService = accountNotesService;
+        this.activityLogService = activityLogService;
+    }
+
+    //finds a customer by ID. Employees access only
+    public Customers findCustomerById(
+            Session session, int customerId) throws UnauthorizedException, ValidationException {
+
+        requireEmployee(session);
+
+        if (customerId <= 0) {
+            throw new ValidationException("Invalid customer ID.");
+        }
+        Customers customer = customerDAO.findCustomerById(customerId);
+
+        if (customer == null) {
+            throw new ValidationException("Customer not found.");
+        }
+        return removePasswordHash(customer);
+    }
+
+    //finds a customer by email. Employees access only
+    public Customers findCustomerByEmail(Session session, String email) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+
+        if (email == null || email.isBlank()) {
+            throw new ValidationException("Email is required.");
+        }
+        Customers customer =
+                customerDAO.findCustomerByEmail(email.trim());
+
+        if (customer == null) {
+            throw new ValidationException("Customer not found.");
+        }
+        return removePasswordHash(customer);
+    }
+
+    //retrieves all accounts belonging to a customer
+    public List<BankAccounts> getCustomerAccounts(Session session, int customerId) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+        return accountService.getAccountsForCustomer(
+                session, customerId);
+    }
+
+    //retrieves one account by its ID
+    public BankAccounts getCustomerAccount(Session session, int accountId) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+        return accountService.getAccountForCustomer(
+                session, accountId);
+    }
+
+    //retrieves an account using its account number
+    public BankAccounts getAccountByAccountNumber(Session session, String accountNumber) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+        return accountService.getAccountByAccountNumber(
+                session, accountNumber);
+    }
+
+    //freezes a customer's account
+    public void freezeCustomerAccount(Session session, int accountId) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+        accountService.freezeAccount(session, accountId);
+    }
+
+    //unfreezes a customer's account
+    public void unfreezeCustomerAccount(Session session, int accountId) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+        accountService.unfreezeAccount(session, accountId);
+    }
+
+    //creates an account note
+    public AccountNotes createAccountNote(
+            Session session,
+            int accountId,
+            Integer transactionId,
+            String noteText,
+            List<String> tags)
+            throws UnauthorizedException, ValidationException {
+
+        requireEmployee(session);
+
+        //verify the account exists before creating a note
+        BankAccounts account =
+                accountService.getAccountForCustomer(session, accountId);
+
+        AccountNotes note = accountNotesService.createNote(
+                session,
+                account.getAccountId(),
+                transactionId,
+                noteText,
+                tags);
+
+        //record the employee's note creation in MongoDB activity logs
+        try {
+            activityLogService.createEmployeeLog(
+                    session,
+                    "ACCOUNT_NOTE_CREATED",
+                    accountId,
+                    account.getCustomerId(),
+                    "Employee created an account note."
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "The account note was created, but its activity "
+                            + "log could not be saved.",
+                    e
+            );
+        }
+        return note;
+    }
+
+    //retrieves notes associated with an account
+    public List<AccountNotes> getAccountNotes(Session session, int accountId) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+
+        //verify the account exists
+        accountService.getAccountForCustomer(session, accountId);
+        return accountNotesService.findNotesByAccountId(
+                session, accountId);
+    }
+
+    //retrieves activity logs associated with an account
+    public List<ActivityLogEntries> getAccountActivityLogs(Session session, int accountId) throws UnauthorizedException, ValidationException {
+        requireEmployee(session);
+
+        //verify the account exists
+        accountService.getAccountForCustomer(session, accountId);
+        return activityLogService.findLogsByAccountId(
+                session, accountId);
+    }
+
+    //prevents password hashes from being returned to callers
+    private Customers removePasswordHash(Customers customer) {
+        Customers safeCustomer = new Customers();
+
+        safeCustomer.setCustomerId(customer.getCustomerId());
+        safeCustomer.setFirstName(customer.getFirstName());
+        safeCustomer.setLastName(customer.getLastName());
+        safeCustomer.setEmail(customer.getEmail());
+        safeCustomer.setPasswordHash(null);
+        safeCustomer.setPhoneNumber(customer.getPhoneNumber());
+        safeCustomer.setAddress(customer.getAddress());
+        safeCustomer.setCreatedAt(customer.getCreatedAt());
+
+        return safeCustomer;
+    }
+
+    //shared employee permission check
+    private void requireEmployee(Session session)
+            throws UnauthorizedException {
+
+        if (session == null) {
+            throw new UnauthorizedException(
+                    "You must be logged in.");
+        }
+        if (!session.isEmployee()) {
+            throw new UnauthorizedException(
+                    "Only employees can perform this operation.");
+        }
+    }
+}
