@@ -16,10 +16,12 @@ public class AccountService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final BankAccountDAO accountDAO;
     private final CustomerDAO customerDAO;
+    private final ActivityLogService activityLogService;
 
-    public AccountService(BankAccountDAO accountDAO, CustomerDAO customerDAO){
+    public AccountService(BankAccountDAO accountDAO, CustomerDAO customerDAO, ActivityLogService activityLogService){
         this.accountDAO = accountDAO;
         this.customerDAO = customerDAO;
+        this.activityLogService = activityLogService;
     }
 
     //Allows customers to create accounts.
@@ -91,6 +93,22 @@ public class AccountService {
         }
         if(accounts.isEmpty()){
             throw new ValidationException("No accounts found for this customer.");
+        }
+
+        try {
+            activityLogService.createEmployeeLog(
+                    session,
+                    "VIEW_CUSTOMER_ACCOUNTS",
+                    null,
+                    customerId,
+                    "Employee viewed customers accounts"
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Accounts received, but its activity "
+                            + "log could not be saved.",
+                    e
+            );
         }
 
         return accounts;
@@ -182,6 +200,23 @@ public class AccountService {
         if(!isSuccessful){
             throw new IllegalStateException("Could not freeze account.");
         }
+        //after account successfully frozen in PostgreSQL, record the action in MongoDB.
+        try {
+            activityLogService.createEmployeeLog(
+                    session,
+                    "ACCOUNT_FROZEN",
+                    accountId,
+                    account.getCustomerId(),
+                    "Employee froze account " + accountId
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Account was frozen successfully, but its activity log "
+                            + "could not be saved. Do not retry the freeze; "
+                            + "the account is already frozen.",
+                    e
+            );
+        }
     }
 
     //Allows employees to unfreeze an account
@@ -210,6 +245,22 @@ public class AccountService {
         if(!isSuccessful){
             throw new IllegalStateException("Could not unfreeze account.");
         }
+        try {
+            activityLogService.createEmployeeLog(
+                    session,
+                    "ACCOUNT_UNFROZEN",
+                    accountId,
+                    account.getCustomerId(),
+                    "Employee unfroze account " + accountId
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Account was unfrozen successfully, but its activity log "
+                            + "could not be saved. Do not retry the unfreeze; "
+                            + "the account is already active.",
+                    e
+            );
+        }
     }
 
     //Allows customer to close an account
@@ -234,8 +285,8 @@ public class AccountService {
         }
 
         BigDecimal accountBal = account.getBalance();
-        if(accountBal.compareTo(new BigDecimal(0)) > 0){
-            throw new ValidationException("You cannot close an account with a balance greater than $0.");
+        if(accountBal.compareTo(BigDecimal.ZERO) != 0){
+            throw new ValidationException("You can only close an account with a $0.00 balance.");
         }
 
         boolean isSuccessful = accountDAO.updateStatus(accountId, AccountStatus.CLOSED);

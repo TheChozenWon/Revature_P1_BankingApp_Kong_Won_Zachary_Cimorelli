@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 public class BankAccounts {
     public enum AccountType {
         CHECKING,
-        SAVINGS
+        SAVING
     }
 
     public enum AccountStatus {

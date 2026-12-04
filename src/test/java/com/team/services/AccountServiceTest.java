@@ -35,13 +35,16 @@ public class AccountServiceTest {
     @Mock 
     CustomerDAO customerDAO;
 
+    @Mock 
+    ActivityLogService activityLogService;
+
     AccountService accountService;
     Session customerSession;
     Session employeeSession;
 
     @BeforeEach 
     void setUp(){
-        accountService = new AccountService(accountDAO, customerDAO);
+        accountService = new AccountService(accountDAO, customerDAO, activityLogService);
         customerSession = new Session(Session.Role.CUSTOMER, 5);
         employeeSession = new Session(Session.Role.EMPLOYEE, 99);
     }
@@ -77,7 +80,7 @@ public class AccountServiceTest {
             ).thenReturn(null);
 
             assertThrows(ValidationException.class,
-                () -> accountService.createAccount(customerSession, AccountType.SAVINGS)
+                () -> accountService.createAccount(customerSession, AccountType.SAVING)
             );
 
             verifyNoInteractions(accountDAO);
