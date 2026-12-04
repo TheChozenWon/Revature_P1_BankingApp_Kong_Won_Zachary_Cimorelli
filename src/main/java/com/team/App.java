@@ -73,10 +73,10 @@ public class App {
                     );
             TransactionService transactionService =
                     new TransactionService(
-                            logsDAO,
                             connectionProvider,
                             bankAccountDAO,
-                            transactionDAO
+                            transactionDAO,
+                            activityLogService
                     );
             EmployeeService employeeService =
                     new EmployeeService(

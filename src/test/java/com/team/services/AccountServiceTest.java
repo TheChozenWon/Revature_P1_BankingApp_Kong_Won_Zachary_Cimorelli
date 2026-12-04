@@ -80,7 +80,7 @@ public class AccountServiceTest {
             ).thenReturn(null);
 
             assertThrows(ValidationException.class,
-                () -> accountService.createAccount(customerSession, AccountType.SAVINGS)
+                () -> accountService.createAccount(customerSession, AccountType.SAVING)
             );
 
             verifyNoInteractions(accountDAO);

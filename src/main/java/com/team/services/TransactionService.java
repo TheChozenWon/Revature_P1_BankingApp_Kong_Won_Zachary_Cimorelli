@@ -10,7 +10,7 @@ import com.team.applicationModels.BankAccounts;
 import com.team.applicationModels.Transactions;
 import com.team.applicationModels.BankAccounts.AccountStatus;
 import com.team.applicationModels.Transactions.TransactionType;
-import com.team.dao.ActivityLogDAO;
+//import com.team.dao.ActivityLogDAO;
 import com.team.dao.BankAccountDAO;
 import com.team.dao.TransactionDAO;
 import com.team.database.ConnectionProvider;
@@ -18,7 +18,6 @@ import com.team.exceptions.UnauthorizedException;
 import com.team.exceptions.ValidationException;
 
 public class TransactionService {
-    private final ActivityLogDAO activityLogDAO;
     private final BankAccountDAO accountDAO;
     private final ConnectionProvider connectionProvider;
     private final TransactionDAO transactionDAO;
@@ -26,8 +25,7 @@ public class TransactionService {
 
     private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999.99");
 
-    public TransactionService(ActivityLogDAO activityLogDAO, ConnectionProvider connectionProvider, BankAccountDAO accountDAO, TransactionDAO transactionDAO, ActivityLogService activityLogService){
-        this.activityLogDAO = activityLogDAO;
+    public TransactionService(ConnectionProvider connectionProvider, BankAccountDAO accountDAO, TransactionDAO transactionDAO, ActivityLogService activityLogService){
         this.accountDAO = accountDAO;
         this.connectionProvider = connectionProvider;
         this.transactionDAO = transactionDAO;

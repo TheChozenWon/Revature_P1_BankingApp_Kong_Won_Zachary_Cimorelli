@@ -41,7 +41,7 @@ public class CustomerMenu {
                 accountType = AccountType.CHECKING;
                 break;
             case 2:
-                accountType = AccountType.SAVINGS;
+                accountType = AccountType.SAVING;
                 break;
             default:
                 System.out.println("Invalid account type.");
