@@ -3,8 +3,8 @@ package com.team.services;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 
-import com.mongodb.MongoException;
 import com.team.applicationModels.ActivityLogEntries;
 import com.team.applicationModels.BankAccounts;
 import com.team.applicationModels.Transactions;
@@ -22,14 +22,16 @@ public class TransactionService {
     private final BankAccountDAO accountDAO;
     private final ConnectionProvider connectionProvider;
     private final TransactionDAO transactionDAO;
+    private final ActivityLogService activityLogService;
 
     private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999.99");
 
-    public TransactionService(ActivityLogDAO activityLogDAO, ConnectionProvider connectionProvider, BankAccountDAO accountDAO, TransactionDAO transactionDAO){
+    public TransactionService(ActivityLogDAO activityLogDAO, ConnectionProvider connectionProvider, BankAccountDAO accountDAO, TransactionDAO transactionDAO, ActivityLogService activityLogService){
         this.activityLogDAO = activityLogDAO;
         this.accountDAO = accountDAO;
         this.connectionProvider = connectionProvider;
         this.transactionDAO = transactionDAO;
+        this.activityLogService = activityLogService;
     }
 
     //allows a customer to deposit into one of their accounts
@@ -262,7 +264,50 @@ public class TransactionService {
     
     }
 
-    public boolean wireTransfer(Session session, String fromAccountNumber, String toAccountNumber, BigDecimal amount) throws UnauthorizedException, ValidationException{
+    public List<Transactions> getCustomerTransactions(Session session) throws UnauthorizedException, ValidationException{
+        if(session == null){
+            throw new UnauthorizedException("Must be signed in to view transactions.");
+        }
+        if(!session.isCustomer()){
+            throw new UnauthorizedException("Only customers can view transactions this way.");
+        }
+
+        List<Transactions> transactionList = transactionDAO.findByCustomerId(session.getUserId());
+
+        if(transactionList == null || transactionList.isEmpty()){
+            throw new ValidationException("Unable to find transactions.");
+        }
+
+        return transactionList;
+    }
+
+    public List<Transactions> getTransactionsForCustomer(Session session, int userId) throws UnauthorizedException, ValidationException{
+        if(session == null){
+            throw new UnauthorizedException("Must be signed in to view transactions.");
+        }
+        if(!session.isEmployee()){
+            throw new UnauthorizedException("Only customers can view transactions this way.");
+        }
+
+        List<Transactions> transactionList = transactionDAO.findByCustomerId(userId);
+
+        if(transactionList == null || transactionList.isEmpty()){
+            throw new ValidationException("Unable to find transactions.");
+        }
+
+        try{
+            activityLogService.createEmployeeLog(session, "GET_TRANSACTIONS", null, userId, null);
+        } catch(Exception e ){
+            throw new IllegalStateException(
+                    "Transactions received, but its activity "
+                            + "log could not be saved.",
+                    e
+            );
+        }
+        return transactionList;
+    }
+
+    public void wireTransfer(Session session, String fromAccountNumber, String toAccountNumber, BigDecimal amount) throws UnauthorizedException, ValidationException{
         if(session == null){
             throw new UnauthorizedException("Must be signed in to complete a wire transfer.");
         }
@@ -354,7 +399,7 @@ public class TransactionService {
 
         ActivityLogEntries sourceLog = new ActivityLogEntries();
         sourceLog.setEmployeeId(session.getUserId());
-        sourceLog.setActionType("Wire transfer");
+        sourceLog.setActionType("WIRE_TRANSFER");
         sourceLog.setAccountId(sourceAccount.getAccountId());
         sourceLog.setCustomerId(sourceAccount.getCustomerId());
         sourceLog.setDetails("Wire transfer between accounts "+cleanFromAccountNumber+" and "+cleanToAccountNumber);
@@ -365,21 +410,39 @@ public class TransactionService {
         destinationLog.setCustomerId(destinationAccount.getCustomerId());
         destinationLog.setDetails("Wire transfer between accounts "+cleanFromAccountNumber+" and "+cleanToAccountNumber);
 
-        //checks if mongo log is successful, if one fails = false;
-        boolean writeSuccess = true;
-        try{
-            activityLogDAO.createLog(sourceLog);
-        } catch(RuntimeException e){
-            writeSuccess = false;
+        try {
+            activityLogService.createEmployeeLog(
+                session, 
+                "WIRE_TRANSFER", 
+                sourceAccount.getAccountId(), 
+                sourceAccount.getCustomerId(),
+                "Wire transfer between accounts "+cleanFromAccountNumber+" and "+cleanToAccountNumber
+                );
+
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "The transaction was successful, but its activity "
+                            + "log could not be saved.",
+                    e
+            );
         }
 
-        try{
-            activityLogDAO.createLog(destinationLog);
-        } catch(RuntimeException e){
-            writeSuccess = false;
+        try {
+            activityLogService.createEmployeeLog(
+                session, 
+                "WIRE_TRANSFER", 
+                destinationAccount.getAccountId(), 
+                destinationAccount.getCustomerId(),
+                "Wire transfer between accounts "+cleanFromAccountNumber+" and "+cleanToAccountNumber
+                );
+                
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "The transaction was successful, but its activity "
+                            + "log could not be saved.",
+                    e
+            );
         }
-
-        return writeSuccess;
 
     }
     
