@@ -14,6 +14,7 @@ import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import org.bson.types.ObjectId;
 
 public class AccountNotesDAOImpl implements AccountNotesDAO {
     private final MongoCollection<Document> collection;
@@ -44,6 +45,24 @@ public class AccountNotesDAOImpl implements AccountNotesDAO {
                 .toLocalDateTime();
     }
 
+    //helper class
+    private LocalDateTime getCreatedAt(Document document) {
+        Object rawDate = document.get("createdAt");
+
+        if (rawDate instanceof Date) {
+            return toLocalDateTime((Date) rawDate);
+        }
+        if (rawDate instanceof String) {
+            String dateString = (String) rawDate;
+            try {
+                return LocalDateTime.parse(dateString); //handles timestamps
+            } catch (java.time.format.DateTimeParseException e) {
+                return java.time.OffsetDateTime.parse(dateString).toLocalDateTime();   //handles ISO timestamps with Z or timezone offsets
+            }
+        }
+        return null;
+    }
+
     //converts a model object into a MongoDB document
     private Document toDocument(AccountNotes note) {
         Document document = new Document();
@@ -59,14 +78,26 @@ public class AccountNotesDAOImpl implements AccountNotesDAO {
 
     //converts a MongoDB document into a model object
     private AccountNotes fromDocument(Document document) {
+
+        //handles both ObjectId and String MongoDB IDs
+        Object rawId = document.get("_id");
+        String id;
+
+        if (rawId instanceof ObjectId) {
+            id = ((ObjectId) rawId).toHexString();
+        } else if (rawId instanceof String) {
+            id = (String) rawId;
+        } else {
+            id = null;
+        }
         return new AccountNotes(
-                document.getString("_id"),
+                id,
                 document.getInteger("accountId"),
                 document.getInteger("employeeId"),
                 document.getInteger("transactionId"),
                 document.getString("noteText"),
                 document.getList("tags", String.class),
-                toLocalDateTime(document.getDate("createdAt"))
+                getCreatedAt(document)
         );
     }
 
@@ -96,6 +127,9 @@ public class AccountNotesDAOImpl implements AccountNotesDAO {
 
     @Override
     public AccountNotes createNote(AccountNotes note) {
+        if (note == null) {
+            throw new IllegalArgumentException("Note cannot be null.");
+        }
         if (note.getId() == null || note.getId().isBlank()) {
             note.setId(new org.bson.types.ObjectId().toHexString());
         }

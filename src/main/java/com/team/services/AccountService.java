@@ -16,10 +16,12 @@ public class AccountService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final BankAccountDAO accountDAO;
     private final CustomerDAO customerDAO;
+    private final ActivityLogService activityLogService;
 
-    public AccountService(BankAccountDAO accountDAO, CustomerDAO customerDAO){
+    public AccountService(BankAccountDAO accountDAO, CustomerDAO customerDAO, ActivityLogService activityLogService){
         this.accountDAO = accountDAO;
         this.customerDAO = customerDAO;
+        this.activityLogService = activityLogService;
     }
 
     //Allows customers to create accounts.
@@ -182,6 +184,23 @@ public class AccountService {
         if(!isSuccessful){
             throw new IllegalStateException("Could not freeze account.");
         }
+        //after account successfully frozen in PostgreSQL, record the action in MongoDB.
+        try {
+            activityLogService.createEmployeeLog(
+                    session,
+                    "ACCOUNT_FROZEN",
+                    accountId,
+                    account.getCustomerId(),
+                    "Employee froze account " + accountId
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Account was frozen successfully, but its activity log "
+                            + "could not be saved. Do not retry the freeze; "
+                            + "the account is already frozen.",
+                    e
+            );
+        }
     }
 
     //Allows employees to unfreeze an account
@@ -209,6 +228,22 @@ public class AccountService {
 
         if(!isSuccessful){
             throw new IllegalStateException("Could not unfreeze account.");
+        }
+        try {
+            activityLogService.createEmployeeLog(
+                    session,
+                    "ACCOUNT_UNFROZEN",
+                    accountId,
+                    account.getCustomerId(),
+                    "Employee unfroze account " + accountId
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Account was unfrozen successfully, but its activity log "
+                            + "could not be saved. Do not retry the unfreeze; "
+                            + "the account is already active.",
+                    e
+            );
         }
     }
 

@@ -118,6 +118,9 @@ public class ActivityLogDAOImpl implements ActivityLogDAO {
 
     @Override
     public ActivityLogEntries createLog(ActivityLogEntries log) {
+        if (log == null) {
+            throw new IllegalArgumentException("Activity log cannot be null.");
+        }
 
         if (log.getId() == null || log.getId().isBlank()) {
             log.setId(new ObjectId().toHexString());
