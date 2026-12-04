@@ -41,14 +41,6 @@ Key notes:
 6. Connection URLs, usernames, and passwords must come from configuration and not source code
 7. We'll do command line for user interations
 
-
-Steps to finish (break down the work from beginning to end):
-1. Set up the java maven project and put in the classes and models
-2.
-3.
-4.
-5.
-
 Kong's roles:
 1. Create Application models
 2. MongoDB (via the MongoDB Java Driver)
@@ -107,7 +99,33 @@ to assist customers with bank functions and perform adminstrative tasks.
 * Java is the main language used to construct this project.
 * MongoDB Driver / JDBC used for database connections.
 * Maven is used as the pacakage manager.
+  
+* This application follows a layered architecture that separates
+user interaction, business logic, database access, and data models.
 
+1. Presentation Layer
+   - Handles console menus and user input.
+   - Provides separate menus for customers and employees.
+
+2. Service Layer
+   - Handles business logic and validation.
+   - Enforces role-based permissions.
+   - Coordinates database operations.
+
+3. DAO Layer
+   - Provides interfaces for database operations.
+   - Separates database logic from business logic.
+
+4. Model Layer
+   - Contains Java classes representing customers,
+     employees, accounts, transactions, notes, and logs.
+
+5. Database/Configuration Layer
+   - Manages PostgreSQL JDBC connections.
+   - Manages MongoDB connections.
+   - Loads database configuration.
+Note: From top to bottom, console interface to the service layer to either DAO interfaces or the model layer. The DAO interfaces points to the PostgreSQL and MongoDB DAO interfaces then to the DB servers.
+A configuration would point to both databases as well.
 
 ## PostgreSQL Database Design
 ```sql
@@ -163,7 +181,83 @@ CREATE TABLE bank.transactions (
 
 ## MongoDB Database Design
 
+Our MongoDB database is named `banking_app`.
+
+Collection 1 includes account_notes and it stores employee-created notes associated with customer bank accounts.
+
+Fields:
+- _id: MongoDB ObjectId
+- accountId: PostgreSQL account ID
+- employeeId: PostgreSQL employee ID
+- transactionId: Optional PostgreSQL transaction ID
+- noteText: Contents of the employee note
+- tags: Array of note category strings
+- createdAt: Timestamp
+
+A sample document example:
+
+{
+  "_id": "ObjectId(...)",
+  "accountId": 101,
+  "employeeId": 5,
+  "transactionId": null,
+  "noteText": "Customer requested a payment extension.",
+  "tags": ["payment", "follow-up"],
+  "createdAt": "2026-12-04T18:30:00"
+}
+
+Collection 2 includes activity_logs and it stores records of significant employee actions.
+
+Fields:
+- _id: MongoDB ObjectId
+- employeeId: PostgreSQL employee ID
+- actionType: Type of employee action
+- accountId: Related account ID
+- customerId: Related customer ID
+- details: Additional information
+- timestamp: Date and time of action
+
+A sample document example:
+
+{
+  "_id": "ObjectId(...)",
+  "employeeId": 5,
+  "actionType": "ACCOUNT_NOTE_CREATED",
+  "accountId": 101,
+  "customerId": 20,
+  "details": "Employee created an account note.",
+  "timestamp": "2026-12-04T18:30:00"
+}
+
+A few of our indexes:
+
+db.account_notes.createIndex({accountId: 1})
+db.account_notes.createIndex({tags: 1})
+db.activity_logs.createIndex({employeeId: 1})
+db.activity_logs.createIndex({accountId: 1})
+db.activity_logs.createIndex({customerId: 1})
+db.activity_logs.createIndex({actionType: 1})
+
 ## Note Tag Format
+
+Account notes support multiple tags to categorize employee notes.
+Tags should follow these conventions:
+
+- Use lowercase letters.
+- Use hyphens instead of spaces.
+- Avoid duplicate tags.
+- Store tags as an array of strings.
+- Use descriptive categories that can be reused.
+
+Examples:
+- payment
+- follow-up
+- suspicious-activity
+- customer-contact
+- fraud
+- account-maintenance
+
+The application offers suggested categories to help employees categorize notes consistently.
 
 ## Why use two databases?
 Two databases are used because the types of data stored in each differ in the structure they require. 
@@ -181,13 +275,24 @@ Configuration is done through and "application.properties" file which holds requ
 Those fields are passed as properties into the fields where they are required for application functionality.
 
 ## Employee Account Creation
-Accounts can be manually created through inserts to the database, or DAO.
+- Employee accounts are created by inserting employee records into the PostgreSQL employees table.
+- Employee credentials are securely hashed before storage.
 
 ## Setup Instructions
+
+Resources needed: 
+- Java JDK (version specified by the project)
+- Maven
+- PostgreSQL
+- MongoDB
+- Git
+  
 * PostgreSQL
     * Run the PostgreSQL script provided above in pgAdmin or similar application.
     * [Follow application.properties.example](src\main\resources\application.properties.example) to supply your databases URL, UserName, and Password.
 * MongoDB
+    * Start your MongoDB service or configure your MongoDB Atlas connection.
+    * Ensure the banking_app database is accessible.
 * Maven Project
     * Ensure JavaJDK 25 is installed
     * Ensure Maven is installed
@@ -197,15 +302,24 @@ mvn clean test-compile
 mvn clean test
 ```
 ## Test Instructions
+Run the automated test suite:
+
+mvn clean test
+Compile test classes:
+mvn clean test-compile
+
 ## DAO Implementation
 * Each {daoName}DAO.java represents the interface class for each DAO.
 * {daoName}DAOImpl.java represents the implementation of each DAO interface class.
 * Each implementation uses its data base connection to perform functions on the database it refers to.
 
 ## Known Limitations
+The AccountNotesServiceTest.Java and ActivityLogServiceTest.Java are in the service package. 
+In future, it is best to put the two under the test folder where it is located at test.services instead, to follow good coding format
 
 ## Optional Enhancements
-
+MongoDB tag searching with $in and $all.
+Retrieval of distinct note tags.
 
 
 Project Requirements Checklist: (When each requirement is met, do (check) to know that part is done.)
@@ -216,7 +330,7 @@ Project Requirements Checklist: (When each requirement is met, do (check) to kno
 5. Employee features include customer/account lookup, wire transfers with a required note, freezing/unfreezing accounts, creating and filtering account notes, flagging suspicious activity, and viewing activity logs. (check)
 6. Significant employee actions are automatically recorded in MongoDB activity logs. (check)
 7. Operations spanning both databases follow a defined, documented consistency strategy in which PostgreSQL remains the system of record. (check)
-8. Application implements all user stories while enforcing appropriate business rules, validation, and exception handling. ()
+8. Application implements all user stories while enforcing appropriate business rules, validation, and exception handling. (check)
 9. Application uses secure and appropriate database practices, including prepared statements and JDBC transactions (PostgreSQL), appropriate indexes (MongoDB), proper resource management, securely hashed credentials, and externalized configuration values. (check)
 10. Console interface provides a clear, intuitive user experience with role-appropriate menus, navigation, input validation, and user-friendly error messages. (check)
 11. Application demonstrates clean, maintainable, and well-documented code that follows established Java coding standards and best practices. (check)
