@@ -95,6 +95,22 @@ public class AccountService {
             throw new ValidationException("No accounts found for this customer.");
         }
 
+        try {
+            activityLogService.createEmployeeLog(
+                    session,
+                    "VIEW_CUSTOMER_ACCOUNTS",
+                    null,
+                    customerId,
+                    "Employee viewed customers accounts"
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Accounts received, but its activity "
+                            + "log could not be saved.",
+                    e
+            );
+        }
+
         return accounts;
     }
 
