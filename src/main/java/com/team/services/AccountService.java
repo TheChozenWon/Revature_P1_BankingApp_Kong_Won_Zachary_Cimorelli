@@ -269,8 +269,8 @@ public class AccountService {
         }
 
         BigDecimal accountBal = account.getBalance();
-        if(accountBal.compareTo(new BigDecimal(0)) > 0){
-            throw new ValidationException("You cannot close an account with a balance greater than $0.");
+        if(accountBal.compareTo(BigDecimal.ZERO) != 0){
+            throw new ValidationException("You can only close an account with a $0.00 balance.");
         }
 
         boolean isSuccessful = accountDAO.updateStatus(accountId, AccountStatus.CLOSED);

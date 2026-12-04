@@ -3,6 +3,7 @@ package com.team.services;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 
 import com.mongodb.MongoException;
 import com.team.applicationModels.ActivityLogEntries;
@@ -381,6 +382,17 @@ public class TransactionService {
 
         return writeSuccess;
 
+    }
+    //retrieves a customer's transaction history
+    public List<Transactions> getCustomerTransactionHistory(Session session)
+            throws UnauthorizedException, ValidationException {
+        if (session == null) {
+            throw new UnauthorizedException("Must be signed in to view transaction history.");
+        }
+        if (!session.isCustomer()) {
+            throw new UnauthorizedException("Only customers can view transaction history.");
+        }
+        return transactionDAO.findByCustomerId(session.getUserId());
     }
     
 

@@ -1,28 +1,36 @@
 package com.team.services;
 import java.util.List;
+import com.team.applicationModels.Employees;
 import com.team.applicationModels.Customers;
 import com.team.applicationModels.BankAccounts;
 import com.team.applicationModels.AccountNotes;
 import com.team.applicationModels.ActivityLogEntries;
 import com.team.dao.CustomerDAO;
+import com.team.dao.EmployeeDAO;
 import com.team.exceptions.UnauthorizedException;
 import com.team.exceptions.ValidationException;
+import com.team.services.Session.Role;
 
 public class EmployeeService {
     private final CustomerDAO customerDAO;
     private final AccountService accountService;
     private final AccountNotesService accountNotesService;
     private final ActivityLogService activityLogService;
+    private final EmployeeDAO employeeDAO;
+    private final PasswordHasher pwHasher;
 
     public EmployeeService(
             CustomerDAO customerDAO,
             AccountService accountService,
             AccountNotesService accountNotesService,
-            ActivityLogService activityLogService) {
-
+            ActivityLogService activityLogService,
+            EmployeeDAO employeeDAO,
+            PasswordHasher pwHasher) {
         if (customerDAO == null || accountService == null
                 || accountNotesService == null
-                || activityLogService == null) {
+                || activityLogService == null
+                || employeeDAO == null
+                || pwHasher == null) {
             throw new IllegalArgumentException(
                     "EmployeeService dependencies cannot be null.");
         }
@@ -30,6 +38,33 @@ public class EmployeeService {
         this.accountService = accountService;
         this.accountNotesService = accountNotesService;
         this.activityLogService = activityLogService;
+        this.employeeDAO = employeeDAO;
+        this.pwHasher = pwHasher;
+    }
+
+    //authenticates an employee and creates an employee session
+    public Session login(String email, String password)
+            throws ValidationException {
+        if (email == null || email.isEmpty()) {
+            throw new ValidationException(
+                    "Invalid email address or password.");
+        }
+        String cleanEmail = email.trim().toLowerCase();
+        if (password == null || password.isEmpty()) {
+            throw new ValidationException(
+                    "Invalid email address or password.");
+        }
+        Employees employee =
+                employeeDAO.findEmployeeByEmail(cleanEmail);
+        if (employee == null) {
+            throw new ValidationException(
+                    "Invalid email address or password.");
+        }
+        if (!pwHasher.matches(password, employee.getPasswordHash())) {
+            throw new ValidationException(
+                    "Invalid email address or password.");
+        }
+        return new Session(Role.EMPLOYEE, employee.getEmployeeId());
     }
 
     //finds a customer by ID. Employees access only
@@ -147,6 +182,44 @@ public class EmployeeService {
         accountService.getAccountForCustomer(session, accountId);
         return accountNotesService.findNotesByAccountId(
                 session, accountId);
+    }
+    //searches account notes by one specific tag
+    public List<AccountNotes> searchNotesByTag(
+            Session session, String tag)
+            throws UnauthorizedException, ValidationException {
+
+        requireEmployee(session);
+
+        return accountNotesService.findNotesByTag(session, tag);
+    }
+
+    //searches notes containing any of the supplied tags
+    public List<AccountNotes> searchNotesByAnyTags(
+            Session session, List<String> tags)
+            throws UnauthorizedException, ValidationException {
+
+        requireEmployee(session);
+
+        return accountNotesService.findNotesByAnyTags(session, tags);
+    }
+
+    //searches notes containing all the supplied tags
+    public List<AccountNotes> searchNotesByAllTags(
+            Session session, List<String> tags)
+            throws UnauthorizedException, ValidationException {
+
+        requireEmployee(session);
+
+        return accountNotesService.findNotesByAllTags(session, tags);
+    }
+
+    //retrieves all existing note tags
+    public List<String> getExistingNoteTags(Session session)
+            throws UnauthorizedException {
+
+        requireEmployee(session);
+
+        return accountNotesService.findDistinctTags(session);
     }
 
     //retrieves activity logs associated with an account
