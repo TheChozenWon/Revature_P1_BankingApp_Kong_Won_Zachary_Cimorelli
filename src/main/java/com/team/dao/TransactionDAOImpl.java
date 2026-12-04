@@ -23,8 +23,17 @@ public class TransactionDAOImpl implements TransactionDAO{
 
             ps = conn.prepareStatement(query);
 
-            ps.setInt(1, t.getFromAccountId());
-            ps.setInt(2, t.getToAccountId());
+            if(t.getFromAccountId() != 0){
+                ps.setInt(1, t.getFromAccountId());
+            } else {
+                ps.setNull(1, java.sql.Types.INTEGER);
+            }
+            
+            if(t.getToAccountId() != 0){
+                ps.setInt(2, t.getToAccountId());
+            } else {
+                ps.setNull(2, java.sql.Types.INTEGER);
+            }
             
             //checks if initiated by an employee
             if(t.getInitiatedByEmployeeId() != 0){
@@ -54,8 +63,18 @@ public class TransactionDAOImpl implements TransactionDAO{
         try(PreparedStatement ps = conn.prepareStatement(query)){
             LocalDateTime now = LocalDateTime.now();
 
-            ps.setInt(1, t.getFromAccountId());
-            ps.setInt(2, t.getToAccountId());
+            if(t.getFromAccountId() != 0){
+                ps.setInt(1, t.getFromAccountId());
+            } else {
+                ps.setNull(1, java.sql.Types.INTEGER);
+            }
+            
+            if(t.getToAccountId() != 0){
+                ps.setInt(2, t.getToAccountId());
+            } else {
+                ps.setNull(2, java.sql.Types.INTEGER);
+            }
+            
             
             //checks if initiated by an employee
             if(t.getInitiatedByEmployeeId() != 0){
