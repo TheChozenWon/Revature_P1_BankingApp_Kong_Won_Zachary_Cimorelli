@@ -1,28 +1,37 @@
 package com.team.services;
 import java.util.List;
 import com.team.applicationModels.Customers;
+import com.team.applicationModels.Employees;
 import com.team.applicationModels.BankAccounts;
 import com.team.applicationModels.AccountNotes;
 import com.team.applicationModels.ActivityLogEntries;
 import com.team.dao.CustomerDAO;
+import com.team.dao.EmployeeDAO;
 import com.team.exceptions.UnauthorizedException;
 import com.team.exceptions.ValidationException;
+import com.team.services.Session.Role;
 
 public class EmployeeService {
     private final CustomerDAO customerDAO;
     private final AccountService accountService;
     private final AccountNotesService accountNotesService;
     private final ActivityLogService activityLogService;
+    private final EmployeeDAO employeeDAO;
+    private final PasswordHasher pwHasher;
 
     public EmployeeService(
             CustomerDAO customerDAO,
             AccountService accountService,
             AccountNotesService accountNotesService,
-            ActivityLogService activityLogService) {
+            ActivityLogService activityLogService,
+            EmployeeDAO employeeDAO,
+            PasswordHasher pwHasher) {
 
         if (customerDAO == null || accountService == null
                 || accountNotesService == null
-                || activityLogService == null) {
+                || activityLogService == null
+                || employeeDAO == null
+                || pwHasher == null) {
             throw new IllegalArgumentException(
                     "EmployeeService dependencies cannot be null.");
         }
@@ -30,6 +39,25 @@ public class EmployeeService {
         this.accountService = accountService;
         this.accountNotesService = accountNotesService;
         this.activityLogService = activityLogService;
+        this.employeeDAO = employeeDAO;
+        this.pwHasher = pwHasher;
+    }
+
+    public Session employeeLogin(String email, String password) throws ValidationException{
+        if(email == null || email.isBlank() || password == null || password.isBlank()){
+            throw new ValidationException("Invalid email address or password.");
+        }
+
+        Employees emp = employeeDAO.findEmployeeByEmail(email.trim().toLowerCase());
+
+        if(emp == null){
+            throw new ValidationException("Invalid email address or password.");
+        }
+        if(!pwHasher.matches(password, emp.getPasswordHash())){
+            throw new ValidationException("Invalid email address or password.");
+        }
+
+        return new Session(Role.EMPLOYEE, emp.getEmployeeId());
     }
 
     //finds a customer by ID. Employees access only
