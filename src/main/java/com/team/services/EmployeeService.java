@@ -57,7 +57,7 @@ public class EmployeeService {
             throw new ValidationException("Email is required.");
         }
         Customers customer =
-                customerDAO.findCustomerByEmail(email.trim());
+                customerDAO.findCustomerByEmail(email.trim().toLowerCase()); //emails in db are case insensitive
 
         if (customer == null) {
             throw new ValidationException("Customer not found.");

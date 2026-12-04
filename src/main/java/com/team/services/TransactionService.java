@@ -360,7 +360,7 @@ public class TransactionService {
         sourceLog.setDetails("Wire transfer between accounts "+cleanFromAccountNumber+" and "+cleanToAccountNumber);
         ActivityLogEntries destinationLog = new ActivityLogEntries();
         destinationLog.setEmployeeId(session.getUserId());
-        destinationLog.setActionType("Wire transfer");
+        destinationLog.setActionType("WIRE_TRANSFER");
         destinationLog.setAccountId(destinationAccount.getAccountId());
         destinationLog.setCustomerId(destinationAccount.getCustomerId());
         destinationLog.setDetails("Wire transfer between accounts "+cleanFromAccountNumber+" and "+cleanToAccountNumber);
